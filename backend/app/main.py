@@ -13,7 +13,9 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
-    openapi_url=f"{settings.API_V1_STR}/openapi.json"
+    openapi_url=f"{settings.API_V1_STR}/openapi.json" if settings.ENVIRONMENT != "production" else None,
+    docs_url="/docs" if settings.ENVIRONMENT != "production" else None,
+    redoc_url="/redoc" if settings.ENVIRONMENT != "production" else None,
 )
 
 # Set CORS middleware — expose Content-Disposition so browser downloads work
@@ -38,20 +40,6 @@ app.include_router(admin.router, prefix=settings.API_V1_STR)
 def seed_database():
     db = next(get_db())
     try:
-        # Check if default researcher exists
-        default_email = "researcher@example.org"
-        user = db.query(models.User).filter(models.User.email == default_email).first()
-        if not user:
-            print(f"Seeding default user: {default_email}")
-            db_user = models.User(
-                email=default_email,
-                name="Jane Doe",
-                hashed_password=get_password_hash("demo"),
-                role="reviewer"
-            )
-            db.add(db_user)
-            db.commit()
-
         # Seed default admin user
         admin_email = "admin@vitalcore.org"
         admin_user = db.query(models.User).filter(models.User.email == admin_email).first()

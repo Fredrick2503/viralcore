@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app import schemas, crud, auth, models
 from typing import List
+from app.config import settings
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -49,21 +50,40 @@ def create_user(
     db: Session = Depends(get_db),
     _: models.User = Depends(require_admin),
 ):
-    """Create a new user (admin can assign any role)."""
+    """Create a new user and generate an invite link."""
     existing = crud.get_user_by_email(db, user_in.email)
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
 
-    from app.auth import get_password_hash
+    from app.auth import create_access_token
+    from datetime import timedelta
+    import uuid
+    
+    # Create the user with a dummy password
     db_user = models.User(
         email=user_in.email,
         name=user_in.name,
-        hashed_password=get_password_hash(user_in.password),
-        role=user_in.role,
+        hashed_password="!",
+        role=user_in.role
     )
     db.add(db_user)
     db.commit()
     db.refresh(db_user)
+
+    # Generate an invite token valid for 48 hours
+    invite_token = create_access_token(
+        data={"sub": db_user.email, "user_id": db_user.id, "type": "invite"},
+        expires_delta=timedelta(hours=48)
+    )
+    invite_link = f"{settings.FRONTEND_URL}/register?token={invite_token}"
+    
+    # Try to send email
+    from app.email import send_invite_email
+    email_sent = send_invite_email(db_user.email, db_user.name, invite_token)
+    
+    if not email_sent:
+        print(f"\n{'='*50}\n[DEBUG] INVITATION LINK FOR {db_user.email}:\n{invite_link}\n{'='*50}\n")
+
     return db_user
 
 

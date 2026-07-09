@@ -16,7 +16,11 @@ class UserBase(BaseModel):
     name: str
 
 class UserCreate(UserBase):
-    password: str
+    role: str = "reviewer"
+
+class UserSetPassword(BaseModel):
+    token: str
+    new_password: str
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -132,7 +136,6 @@ class DashboardStats(BaseModel):
 class AdminUserCreate(BaseModel):
     email: EmailStr
     name: str
-    password: str
     role: str = "reviewer"  # "reviewer", "admin", "researcher"
 
 class AdminUserUpdate(BaseModel):

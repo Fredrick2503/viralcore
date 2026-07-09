@@ -13,12 +13,15 @@ def get_user_by_email(db: Session, email: str):
     return db.query(models.User).filter(models.User.email == email).first()
 
 def create_user(db: Session, user: schemas.UserCreate):
-    hashed_pw = get_password_hash(user.password)
+    # Set a dummy hashed password so they can't log in without setting it first
+    # This prevents someone from logging in if hashed_password was empty.
+    # We use a placeholder that will never match a bcrypt hash.
+    dummy_pw = "!" 
     db_user = models.User(
         email=user.email,
         name=user.name,
-        hashed_password=hashed_pw,
-        role="reviewer"  # Default role
+        hashed_password=dummy_pw,
+        role=user.role
     )
     db.add(db_user)
     db.commit()
