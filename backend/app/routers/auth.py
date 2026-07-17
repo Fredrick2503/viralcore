@@ -6,26 +6,6 @@ from app import schemas, crud, auth, models
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-from jose import jwt, JWTError
-from app.config import settings
-
-@router.post("/set-password")
-def set_password(data: schemas.UserSetPassword, db: Session = Depends(get_db)):
-    try:
-        payload = jwt.decode(data.token, settings.SECRET_KEY, algorithms=["HS256"])
-        if payload.get("type") != "invite":
-            raise HTTPException(status_code=400, detail="Invalid token type")
-        user_id = payload.get("user_id")
-    except JWTError:
-        raise HTTPException(status_code=400, detail="Invalid or expired invite token")
-
-    user = crud.get_user(db, user_id)
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-
-    user.hashed_password = auth.get_password_hash(data.new_password)
-    db.commit()
-    return {"message": "Password updated successfully"}
 
 @router.post("/login", response_model=schemas.Token)
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):

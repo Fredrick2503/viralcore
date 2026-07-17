@@ -136,6 +136,7 @@ class DashboardStats(BaseModel):
 class AdminUserCreate(BaseModel):
     email: EmailStr
     name: str
+    password: str
     role: str = "reviewer"  # "reviewer", "admin", "researcher"
 
 class AdminUserUpdate(BaseModel):
